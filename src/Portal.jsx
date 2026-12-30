@@ -3,6 +3,8 @@ import QRCode from "qrcode";
 import GuestBooking from "./GuestBooking";
 import { hotel, localDate, feedbackCategories } from "./hotel";
 
+const staticDemo = import.meta.env.MODE === "vercel-demo";
+
 export async function api(path, body) {
   const response = await fetch("/api/hotel/" + path, body === undefined ? {} : {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
@@ -38,6 +40,11 @@ export default function Portal({ App }) {
   const feedbackToken = query.get("feedback");
   const [feedbackSent, setFeedbackSent] = useState(false);
   useEffect(() => {
+    if (staticDemo) {
+      if (feedbackToken) setMode("feedback-unavailable");
+      else setMode(guest ? "guest" : "local");
+      return;
+    }
     api("config").then(async (config) => {
       if (config.status !== 200) throw new Error("Hotel configuration unavailable");
       setShared(Boolean(config.shared));
@@ -65,6 +72,7 @@ export default function Portal({ App }) {
     }
   }
   if (mode === "loading") return <main>Loading Wellness Home…</main>;
+  if (mode === "feedback-unavailable") return <main>Guest feedback requires the hotel server.</main>;
   if (mode === "unavailable") return <main>Hotel server unavailable. Reload after restarting the app.</main>;
   if (mode === "feedback") return <main className="portal"><section className="panel"><h1>How was your stay?</h1>
     <p>Wellness Home · Lucknow</p>
